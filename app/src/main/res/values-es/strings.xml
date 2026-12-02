@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">iYems</string>
+
+    <!-- Navegación Inferior -->
+    <string name="nav_songs">Canciones</string>
+    <string name="nav_library">Biblioteca</string>
+    <string name="nav_playlists">Playlists</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- Acciones Comunes -->
+    <string name="action_back_cd">Volver</string>
+    <string name="action_more_cd">Más opciones</string>
+    <string name="action_play_all">Reproducir todo</string>
+    <string name="action_shuffle">Aleatorio</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_create">Crear</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_rename">Renombrar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_close_cd">Cerrar</string>
+
+    <!-- Onboarding y Permisos -->
+    <string name="onboarding_badge_offline">100% OFFLINE · CERO RASTREO</string>
+    <string name="onboarding_title">Tu música, pura y sin interrupciones.</string>
+    <string name="onboarding_subtitle">iYems reproduce tu audio local directamente desde tu dispositivo. Sin internet, sin anuncios y con cero telemetría.</string>
+    <string name="onboarding_audio_title">Biblioteca de audio local</string>
+    <string name="onboarding_audio_desc_api33">Lee tus archivos MP3, FLAC, OGG, WAV, M4A y OPUS almacenados en el dispositivo.</string>
+    <string name="onboarding_audio_desc_legacy">Lee los archivos de audio locales almacenados en tu dispositivo.</string>
+    <string name="onboarding_notif_title">Controles en notificación</string>
+    <string name="onboarding_notif_desc">Mantiene los controles activos en la pantalla de bloqueo y barra de notificaciones en segundo plano.</string>
+    <string name="onboarding_privacy_note">Código abierto MIT · Tu biblioteca jamás sale de tu dispositivo.</string>
+    <string name="onboarding_cta_grant">Conceder acceso</string>
+    <string name="onboarding_cta_open_settings">Abrir ajustes del sistema</string>
+    <string name="onboarding_denied_hint">Se necesita permiso de audio para escanear tus canciones. Actívalo en los ajustes del sistema para continuar.</string>
+
+    <!-- Pantalla de Canciones -->
+    <string name="songs_title">Canciones</string>
+    <plurals name="songs_count">
+        <item quantity="one">%d pista</item>
+        <item quantity="other">%d pistas</item>
+    </plurals>
+    <plurals name="albums_count">
+        <item quantity="one">%d álbum</item>
+        <item quantity="other">%d álbumes</item>
+    </plurals>
+    <string name="songs_search_placeholder">Buscar canciones, artistas, álbumes…</string>
+    <string name="songs_search_clear">Limpiar búsqueda</string>
+    <string name="songs_shuffle_all">Aleatorio todo</string>
+    <string name="songs_sort_cd">Ordenar canciones</string>
+    <string name="songs_refresh_cd">Reescanear biblioteca</string>
+    <string name="songs_sort_sheet_title">Ordenar por</string>
+    <string name="sort_title">Título</string>
+    <string name="sort_artist">Artista</string>
+    <string name="sort_album">Álbum</string>
+    <string name="sort_date_added">Fecha agregada</string>
+    <string name="sort_duration">Duración</string>
+    <string name="sort_order_ascending">Ascendente</string>
+    <string name="sort_order_descending">Descendente</string>
+    <string name="songs_empty_title">No se encontró audio local</string>
+    <string name="songs_empty_subtitle">Agrega archivos MP3, FLAC, WAV, M4A, OGG u OPUS a tu dispositivo o revisa tus filtros de carpetas y duración.</string>
+    <string name="songs_empty_rescan">Reescanear dispositivo</string>
+    <string name="songs_search_empty_title">Sin resultados</string>
+    <string name="songs_search_empty_subtitle">Prueba buscando otro título, artista o álbum.</string>
+    <string name="songs_scanning">Escaneando biblioteca local…</string>
+    <string name="unknown_artist">Artista desconocido</string>
+    <string name="unknown_album">Álbum desconocido</string>
+    <string name="unknown_title">Pista sin título</string>
+    <string name="root_folder_name">Almacenamiento interno</string>
+
+    <!-- Menú Contextual de Canción -->
+    <string name="song_action_play_next">Reproducir a continuación</string>
+    <string name="song_action_add_to_queue">Agregar al final de la cola</string>
+    <string name="song_action_add_to_playlist">Agregar a playlist</string>
+    <string name="song_action_favorite_add">Agregar a favoritos</string>
+    <string name="song_action_favorite_remove">Quitar de favoritos</string>
+    <string name="song_action_remove_from_playlist">Quitar de la playlist</string>
+    <string name="snackbar_play_next">Se reproducirá a continuación</string>
+    <string name="snackbar_added_to_queue">Agregada al final de la cola</string>
+    <string name="snackbar_added_to_playlist">Agregada a %s</string>
+
+    <!-- Reproductor y Mini-Player -->
+    <string name="player_now_playing">REPRODUCIENDO</string>
+    <string name="player_collapse_cd">Minimizar reproductor</string>
+    <string name="player_expand_cd">Expandir reproductor</string>
+    <string name="player_play_cd">Reproducir</string>
+    <string name="player_pause_cd">Pausar</string>
+    <string name="player_previous_cd">Pista anterior</string>
+    <string name="player_next_cd">Siguiente pista</string>
+    <string name="player_shuffle_on_cd">Modo aleatorio activado</string>
+    <string name="player_shuffle_off_cd">Modo aleatorio desactivado</string>
+    <string name="player_repeat_off_cd">Repetición desactivada</string>
+    <string name="player_repeat_all_cd">Repetir todo</string>
+    <string name="player_repeat_one_cd">Repetir pista actual</string>
+    <string name="player_stop_after_track">Detener al terminar esta canción</string>
+    <string name="player_stop_after_track_active">Se detendrá al terminar esta canción</string>
+    <string name="player_stop_after_track_cd">Alternar detener al terminar esta canción</string>
+    <string name="player_album_art_cd">Portada del álbum</string>
+    <string name="player_playing_indicator_cd">Reproduciendo actualmente</string>
+    <string name="player_queue_position">%1$d / %2$d</string>
+    <string name="player_favorite_cd">Alternar favorito</string>
+    <string name="player_queue_cd">Abrir cola de reproducción</string>
+    <string name="player_sleep_timer_cd">Temporizador de apagado</string>
+    <string name="player_add_playlist_cd">Agregar a playlist</string>
+
+    <!-- Cola de Reproducción -->
+    <string name="queue_sheet_title">Cola de reproducción</string>
+    <string name="queue_empty">La cola está vacía</string>
+    <string name="queue_drag_handle_cd">Arrastra para reordenar</string>
+    <string name="queue_remove_item_cd">Quitar de la cola</string>
+
+    <!-- Temporizador de Apagado (Sleep Timer) -->
+    <string name="sleep_timer_title">Temporizador</string>
+    <string name="sleep_timer_subtitle">Reducción gradual de volumen en los últimos 10 segundos antes de pausar.</string>
+    <string name="sleep_timer_minutes">%d min</string>
+    <string name="sleep_timer_end_of_track">Al terminar esta canción</string>
+    <string name="sleep_timer_end_of_track_short">Fin de pista</string>
+    <string name="sleep_timer_cancel">Cancelar temporizador</string>
+    <string name="sleep_timer_active_remaining">Pausa gradual en %s</string>
+
+    <!-- Controles Personalizados de Notificación -->
+    <string name="notif_action_shuffle_on">Aleatorio activado</string>
+    <string name="notif_action_shuffle_off">Aleatorio desactivado</string>
+    <string name="notif_action_repeat_off">Sin repetición</string>
+    <string name="notif_action_repeat_all">Repetir todo</string>
+    <string name="notif_action_repeat_one">Repetir una</string>
+
+    <!-- Biblioteca (Fase 2) -->
+    <string name="library_title">Biblioteca</string>
+    <string name="library_tab_albums">Álbumes</string>
+    <string name="library_tab_artists">Artistas</string>
+    <string name="library_tab_folders">Carpetas</string>
+    <string name="library_empty_albums">No se encontraron álbumes</string>
+    <string name="library_empty_artists">No se encontraron artistas</string>
+    <string name="library_empty_folders">No se encontraron carpetas</string>
+    <string name="library_empty_hint">Agrega archivos de música o revisa tus filtros de carpetas y duración en Ajustes.</string>
+
+    <!-- Playlists (Fase 2) -->
+    <string name="playlists_title">Playlists</string>
+    <string name="playlists_section_smart">Listas automáticas</string>
+    <string name="playlists_section_custom">Tus playlists</string>
+    <string name="playlists_new_button">Nueva playlist</string>
+    <string name="playlist_smart_favorites">Favoritos</string>
+    <string name="playlist_smart_recently_added">Recién agregadas</string>
+    <string name="playlist_smart_most_played">Más escuchadas</string>
+    <string name="playlist_create_title">Nueva playlist</string>
+    <string name="playlist_rename_title">Renombrar playlist</string>
+    <string name="playlist_name_placeholder">Nombre de la playlist…</string>
+    <string name="playlist_delete_title">¿Eliminar playlist?</string>
+    <string name="playlist_delete_message">\"%s\" se eliminará de forma permanente. Tus archivos de audio no se borrarán.</string>
+    <string name="playlist_empty_custom_title">Aún no tienes playlists</string>
+    <string name="playlist_empty_custom_desc">Crea una playlist o agrega cualquier canción desde su menú.</string>
+    <string name="playlist_detail_empty_title">Sin pistas todavía</string>
+    <string name="playlist_detail_empty_custom">Pulsa ⋮ en cualquier canción para agregarla a esta playlist.</string>
+    <string name="playlist_detail_empty_favorites">Pulsa el ícono de corazón en cualquier canción para marcarla como favorita.</string>
+    <string name="playlist_detail_empty_most_played">Escucha pistas al menos 15–20 segundos para llenar tu lista de más escuchadas.</string>
+    <string name="playlist_detail_empty_recent">Las pistas locales recién agregadas aparecerán aquí.</string>
+    <string name="add_to_playlist_sheet_title">Agregar a playlist</string>
+
+    <!-- Ajustes y Filtros -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_section_appearance">Apariencia</string>
+    <string name="settings_dynamic_aura_title">Aura Dinámica</string>
+    <string name="settings_dynamic_aura_desc">Extrae un color de acento con contraste balanceado de cada portada.</string>
+    <string name="settings_true_black_title">Negro AMOLED Puro</string>
+    <string name="settings_true_black_desc">Usa fondo negro puro #000000 en lugar de Obsidian #08080A.</string>
+    <string name="settings_section_library">Biblioteca y filtros</string>
+    <string name="settings_filters_title">Filtros de carpetas y duración</string>
+    <string name="settings_filters_summary_blacklist">Lista negra · Mín. %ds</string>
+    <string name="settings_filters_summary_whitelist">Lista blanca · Mín. %ds</string>
+    <string name="settings_section_upcoming">Próximos módulos</string>
+    <string name="settings_eq_title">Ecualizador y Audio FX</string>
+    <string name="settings_eq_desc">Ecualizador multibanda, refuerzo de graves, ganancia y velocidad (Fase 3).</string>
+    <string name="settings_about_title">Acerca de iYems</string>
+    <string name="settings_about_desc">v%s · Código abierto MIT · Cero rastreadores</string>
+
+    <!-- Pantalla de Filtros de Carpetas -->
+    <string name="filter_screen_title">Filtros de biblioteca</string>
+    <string name="filter_section_duration">Duración mínima de pista</string>
+    <string name="filter_duration_desc">Oculta notas de voz cortas, tonos y clips menores a este límite.</string>
+    <string name="filter_duration_off">Sin filtro</string>
+    <string name="filter_duration_seconds">%ds</string>
+    <string name="filter_section_mode">Modo de filtro de carpetas</string>
+    <string name="filter_mode_blacklist">Lista negra (Excluir)</string>
+    <string name="filter_mode_whitelist">Lista blanca (Solo incluir)</string>
+    <string name="filter_mode_blacklist_desc">Las carpetas marcadas se ocultan en Canciones, Biblioteca y búsquedas.</string>
+    <string name="filter_mode_whitelist_desc">Solo las carpetas marcadas se muestran en Canciones, Biblioteca y búsquedas.</string>
+    <string name="filter_section_folders">Carpetas del dispositivo</string>
+    <string name="filter_select_all">Marcar todas</string>
+    <string name="filter_clear_all">Limpiar</string>
+    <string name="filter_no_folders">No se detectaron carpetas de audio en el dispositivo.</string>
+</resources>
