@@ -7,9 +7,16 @@ object AppConstants {
     // Custom Media3 Session Commands
     const val CMD_TOGGLE_SHUFFLE = "io.github.sergius7843.iyems.CMD_TOGGLE_SHUFFLE"
     const val CMD_TOGGLE_REPEAT = "io.github.sergius7843.iyems.CMD_TOGGLE_REPEAT"
+    const val CMD_TOGGLE_FAVORITE = "io.github.sergius7843.iyems.CMD_TOGGLE_FAVORITE"
     const val CMD_TOGGLE_STOP_AFTER_TRACK = "io.github.sergius7843.iyems.CMD_TOGGLE_STOP_AFTER_TRACK"
     const val CMD_SET_SLEEP_TIMER = "io.github.sergius7843.iyems.CMD_SET_SLEEP_TIMER"
     const val CMD_CANCEL_SLEEP_TIMER = "io.github.sergius7843.iyems.CMD_CANCEL_SLEEP_TIMER"
+
+    // Direct Service Actions from Glance Widgets
+    const val ACTION_WIDGET_PLAY_PAUSE = "io.github.sergius7843.iyems.ACTION_WIDGET_PLAY_PAUSE"
+    const val ACTION_WIDGET_NEXT = "io.github.sergius7843.iyems.ACTION_WIDGET_NEXT"
+    const val ACTION_WIDGET_PREVIOUS = "io.github.sergius7843.iyems.ACTION_WIDGET_PREVIOUS"
+    const val ACTION_WIDGET_TOGGLE_EXTRA = "io.github.sergius7843.iyems.ACTION_WIDGET_TOGGLE_EXTRA"
 
     // Session & Intent Extras
     const val EXTRA_STOP_AFTER_TRACK = "extra_stop_after_track"
@@ -17,6 +24,16 @@ object AppConstants {
     const val EXTRA_SLEEP_TIMER_ACTIVE = "extra_sleep_timer_active"
     const val EXTRA_SLEEP_TIMER_REMAINING_MS = "extra_sleep_timer_remaining_ms"
     const val EXTRA_OPEN_PLAYER = "extra_open_player"
+
+    // AudioFX Hardware State Extras (Service -> MediaController)
+    const val EXTRA_FX_BOUND = "extra_fx_bound"
+    const val EXTRA_EQ_BAND_FREQS_HZ = "extra_eq_band_freqs_hz"
+    const val EXTRA_EQ_MIN_LEVEL_MB = "extra_eq_min_level_mb"
+    const val EXTRA_EQ_MAX_LEVEL_MB = "extra_eq_max_level_mb"
+    const val EXTRA_EQ_AVAILABLE = "extra_eq_available"
+    const val EXTRA_BASS_AVAILABLE = "extra_bass_available"
+    const val EXTRA_LOUDNESS_AVAILABLE = "extra_loudness_available"
+    const val EXTRA_FX_ERROR = "extra_fx_error"
 
     // MediaMetadata Extras
     const val EXTRA_SONG_ID = "extra_song_id"

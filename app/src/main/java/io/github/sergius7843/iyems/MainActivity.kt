@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
                         favoriteSongIds = favoriteSongIds,
                         snackbarMessage = mainViewModel.snackbarMessage,
                         expandPlayerRequestCount = expandPlayerRequestCount.intValue,
+                        onShowMessage = mainViewModel::showMessage,
                         onTogglePlayPause = mainViewModel::togglePlayPause,
                         onSeekTo = mainViewModel::seekTo,
                         onSkipNext = mainViewModel::skipToNext,
@@ -72,7 +73,8 @@ class MainActivity : ComponentActivity() {
                         onAddSongToPlaylist = mainViewModel::addSongToPlaylist,
                         onCreatePlaylistAndAddSong = mainViewModel::createPlaylistAndAddSong,
                         onDynamicAuraChanged = mainViewModel::setDynamicAuraEnabled,
-                        onTrueBlackOledChanged = mainViewModel::setTrueBlackOled
+                        onTrueBlackOledChanged = mainViewModel::setTrueBlackOled,
+                        onNotificationExtraActionChanged = mainViewModel::setNotificationExtraAction
                     )
                 } else {
                     PermissionScreen(

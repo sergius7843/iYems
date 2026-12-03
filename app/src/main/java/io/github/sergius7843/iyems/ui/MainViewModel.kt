@@ -12,6 +12,7 @@ import io.github.sergius7843.iyems.core.theme.ObsidianPalette
 import io.github.sergius7843.iyems.core.util.PermissionHelper
 import io.github.sergius7843.iyems.data.local.datastore.UserPreferencesRepository
 import io.github.sergius7843.iyems.data.local.db.dao.PlaybackSessionDao
+import io.github.sergius7843.iyems.domain.model.NotificationExtraAction
 import io.github.sergius7843.iyems.domain.model.PlaybackState
 import io.github.sergius7843.iyems.domain.model.Playlist
 import io.github.sergius7843.iyems.domain.model.Song
@@ -19,6 +20,7 @@ import io.github.sergius7843.iyems.domain.model.UserPreferences
 import io.github.sergius7843.iyems.domain.repository.MusicRepository
 import io.github.sergius7843.iyems.domain.repository.PlaylistRepository
 import io.github.sergius7843.iyems.player.MusicController
+import io.github.sergius7843.iyems.player.QueueActionResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -124,6 +126,10 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun showMessage(message: String) {
+        _snackbarMessage.tryEmit(message)
+    }
+
     // Playback controls
     fun togglePlayPause() = musicController.togglePlayPause()
     fun seekTo(positionMs: Long) = musicController.seekTo(positionMs)
@@ -135,19 +141,35 @@ class MainViewModel @Inject constructor(
     fun setSleepTimer(minutes: Int) = musicController.setSleepTimer(minutes)
     fun cancelSleepTimer() = musicController.cancelSleepTimer()
 
-    // Queue controls
+    // Queue controls with smart deduplication snackbar feedback
     fun playQueueItem(index: Int) = musicController.playQueueItem(index)
     fun moveQueueItem(fromIndex: Int, toIndex: Int) = musicController.moveQueueItem(fromIndex, toIndex)
     fun removeQueueItem(index: Int) = musicController.removeQueueItem(index)
 
     fun playNext(song: Song) {
-        musicController.playNext(song)
-        _snackbarMessage.tryEmit(context.getString(R.string.snackbar_play_next))
+        musicController.playNext(song) { result ->
+            val msgRes = when (result) {
+                QueueActionResult.ALREADY_PLAYING -> R.string.snackbar_already_playing
+                QueueActionResult.ALREADY_UP_NEXT -> R.string.snackbar_already_up_next
+                QueueActionResult.MOVED_TO_NEXT -> R.string.snackbar_moved_to_next
+                QueueActionResult.ADDED_TO_NEXT -> R.string.snackbar_play_next
+                else -> null
+            }
+            msgRes?.let { _snackbarMessage.tryEmit(context.getString(it)) }
+        }
     }
 
     fun addToQueue(song: Song) {
-        musicController.addToQueue(song)
-        _snackbarMessage.tryEmit(context.getString(R.string.snackbar_added_to_queue))
+        musicController.addToQueue(song) { result ->
+            val msgRes = when (result) {
+                QueueActionResult.ALREADY_PLAYING -> R.string.snackbar_already_playing
+                QueueActionResult.ALREADY_AT_END -> R.string.snackbar_already_at_end
+                QueueActionResult.MOVED_TO_END -> R.string.snackbar_moved_to_end
+                QueueActionResult.ADDED_TO_END -> R.string.snackbar_added_to_queue
+                else -> null
+            }
+            msgRes?.let { _snackbarMessage.tryEmit(context.getString(it)) }
+        }
     }
 
     // Favorites & Playlists
@@ -178,17 +200,17 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    // Appearance settings
+    // Settings
     fun setDynamicAuraEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            preferencesRepository.setDynamicAuraEnabled(enabled)
-        }
+        viewModelScope.launch { preferencesRepository.setDynamicAuraEnabled(enabled) }
     }
 
     fun setTrueBlackOled(enabled: Boolean) {
-        viewModelScope.launch {
-            preferencesRepository.setTrueBlackOled(enabled)
-        }
+        viewModelScope.launch { preferencesRepository.setTrueBlackOled(enabled) }
+    }
+
+    fun setNotificationExtraAction(action: NotificationExtraAction) {
+        viewModelScope.launch { preferencesRepository.setNotificationExtraAction(action) }
     }
 
     private fun triggerInitialScanIfNeeded() {
@@ -199,10 +221,6 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Restores the exact last queue, track index, and millisecond position in PAUSED state
-     * when the app launches cold (MediaSession connected with an empty queue).
-     */
     private fun observeColdStartSessionRestore() {
         viewModelScope.launch {
             combine(
@@ -216,7 +234,6 @@ class MainViewModel @Inject constructor(
                 if (hasAttemptedSessionRestore) return@launch
                 hasAttemptedSessionRestore = true
 
-                // Never interrupt an already-active background service queue
                 if (musicController.playbackState.value.queueSize > 0) return@launch
 
                 val (session, queueEntities) = withContext(Dispatchers.IO) {

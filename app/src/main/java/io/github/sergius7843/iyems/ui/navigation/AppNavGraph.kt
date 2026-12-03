@@ -37,6 +37,7 @@ import androidx.navigation.navArgument
 import io.github.sergius7843.iyems.core.config.AppConstants
 import io.github.sergius7843.iyems.core.theme.IYemsTextStyles
 import io.github.sergius7843.iyems.core.theme.IYemsTheme
+import io.github.sergius7843.iyems.domain.model.NotificationExtraAction
 import io.github.sergius7843.iyems.domain.model.PlaybackState
 import io.github.sergius7843.iyems.domain.model.Playlist
 import io.github.sergius7843.iyems.domain.model.SmartPlaylistType
@@ -47,11 +48,13 @@ import io.github.sergius7843.iyems.ui.components.MINI_PLAYER_BOTTOM_GAP
 import io.github.sergius7843.iyems.ui.components.MINI_PLAYER_HEIGHT
 import io.github.sergius7843.iyems.ui.components.MorphingPlayerSheet
 import io.github.sergius7843.iyems.ui.components.SongActionsSheet
+import io.github.sergius7843.iyems.ui.equalizer.EqualizerScreen
 import io.github.sergius7843.iyems.ui.library.CollectionDetailScreen
 import io.github.sergius7843.iyems.ui.library.CollectionType
 import io.github.sergius7843.iyems.ui.library.LibraryScreen
 import io.github.sergius7843.iyems.ui.playlists.PlaylistDetailScreen
 import io.github.sergius7843.iyems.ui.playlists.PlaylistsScreen
+import io.github.sergius7843.iyems.ui.settings.AboutSupportScreen
 import io.github.sergius7843.iyems.ui.settings.FolderFilterScreen
 import io.github.sergius7843.iyems.ui.settings.SettingsScreen
 import io.github.sergius7843.iyems.ui.songs.SongsScreen
@@ -64,6 +67,8 @@ private object DetailRoutes {
     const val PLAYLIST_DETAIL = "playlist_detail/{playlistId}"
     const val SMART_PLAYLIST_DETAIL = "smart_playlist_detail/{type}"
     const val FOLDER_FILTER = "folder_filter"
+    const val EQUALIZER = "equalizer"
+    const val ABOUT_SUPPORT = "about_support"
 
     fun album(albumId: Long) = "album_detail/$albumId"
     fun artist(name: String) = "artist_detail/${Uri.encode(name)}"
@@ -89,6 +94,7 @@ fun AppNavGraph(
     favoriteSongIds: Set<Long>,
     snackbarMessage: SharedFlow<String>,
     expandPlayerRequestCount: Int,
+    onShowMessage: (String) -> Unit,
     onTogglePlayPause: () -> Unit,
     onSeekTo: (Long) -> Unit,
     onSkipNext: () -> Unit,
@@ -107,7 +113,8 @@ fun AppNavGraph(
     onAddSongToPlaylist: (playlistId: Long, songId: Long, playlistName: String) -> Unit,
     onCreatePlaylistAndAddSong: (playlistName: String, songId: Long) -> Unit,
     onDynamicAuraChanged: (Boolean) -> Unit,
-    onTrueBlackOledChanged: (Boolean) -> Unit
+    onTrueBlackOledChanged: (Boolean) -> Unit,
+    onNotificationExtraActionChanged: (NotificationExtraAction) -> Unit
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -146,7 +153,9 @@ fun AppNavGraph(
                 currentRoute.startsWith("folder_detail") -> AppDestination.LIBRARY.route
             currentRoute.startsWith("playlist_detail") ||
                 currentRoute.startsWith("smart_playlist_detail") -> AppDestination.PLAYLISTS.route
-            currentRoute == DetailRoutes.FOLDER_FILTER -> AppDestination.SETTINGS.route
+            currentRoute == DetailRoutes.FOLDER_FILTER ||
+                currentRoute == DetailRoutes.EQUALIZER ||
+                currentRoute == DetailRoutes.ABOUT_SUPPORT -> AppDestination.SETTINGS.route
             else -> currentRoute
         }
     }
@@ -269,7 +278,10 @@ fun AppNavGraph(
                     preferences = userPreferences,
                     onDynamicAuraChanged = onDynamicAuraChanged,
                     onTrueBlackOledChanged = onTrueBlackOledChanged,
+                    onNotificationExtraActionChanged = onNotificationExtraActionChanged,
+                    onOpenEqualizer = { navController.navigate(DetailRoutes.EQUALIZER) },
                     onOpenFolderFilters = { navController.navigate(DetailRoutes.FOLDER_FILTER) },
+                    onOpenAboutSupport = { navController.navigate(DetailRoutes.ABOUT_SUPPORT) },
                     bottomContentPadding = contentBottomPadding
                 )
             }
@@ -278,6 +290,21 @@ fun AppNavGraph(
                 FolderFilterScreen(
                     bottomContentPadding = contentBottomPadding,
                     onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(DetailRoutes.EQUALIZER) {
+                EqualizerScreen(
+                    bottomContentPadding = contentBottomPadding,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(DetailRoutes.ABOUT_SUPPORT) {
+                AboutSupportScreen(
+                    bottomContentPadding = contentBottomPadding,
+                    onBack = { navController.popBackStack() },
+                    onShowMessage = onShowMessage
                 )
             }
         }
@@ -311,6 +338,7 @@ fun AppNavGraph(
             playbackState = playbackState,
             favoriteSongIds = favoriteSongIds,
             playlists = playlists,
+            isEqActive = userPreferences.eqEnabled,
             bottomNavInset = bottomBarTotalHeight,
             expandRequestCount = expandPlayerRequestCount,
             onExpansionChanged = { sheetExpansion = it },
@@ -324,6 +352,13 @@ fun AppNavGraph(
             onSetSleepTimer = onSetSleepTimer,
             onCancelSleepTimer = onCancelSleepTimer,
             onToggleFavorite = onToggleFavorite,
+            onOpenEqualizer = {
+                if (currentRoute != DetailRoutes.EQUALIZER) {
+                    navController.navigate(DetailRoutes.EQUALIZER) {
+                        launchSingleTop = true
+                    }
+                }
+            },
             onPlayQueueItem = onPlayQueueItem,
             onMoveQueueItem = onMoveQueueItem,
             onRemoveQueueItem = onRemoveQueueItem,

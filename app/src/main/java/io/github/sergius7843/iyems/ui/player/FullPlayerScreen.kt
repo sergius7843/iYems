@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -74,6 +75,7 @@ import io.github.sergius7843.iyems.ui.components.AuraBackground
 fun FullPlayerScreen(
     playbackState: PlaybackState,
     isCurrentSongFavorite: Boolean,
+    isEqActive: Boolean,
     onCollapse: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onSeekTo: (Long) -> Unit,
@@ -83,6 +85,7 @@ fun FullPlayerScreen(
     onCycleRepeat: () -> Unit,
     onToggleFavorite: () -> Unit,
     onOpenAddToPlaylist: () -> Unit,
+    onOpenEqualizer: () -> Unit,
     onOpenQueue: () -> Unit,
     onOpenSleepTimer: () -> Unit,
     modifier: Modifier = Modifier
@@ -460,7 +463,7 @@ fun FullPlayerScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Bottom utility bar: Sleep Timer (with live tnum countdown) & Editable Queue
+            // Bottom utility bar: Sleep Timer | Equalizer shortcut | Editable Queue
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -471,6 +474,14 @@ fun FullPlayerScreen(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onOpenSleepTimer()
+                    }
+                )
+
+                EqualizerUtilityButton(
+                    isActive = isEqActive,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onOpenEqualizer()
                     }
                 )
 
@@ -558,6 +569,34 @@ private fun SleepTimerUtilityPill(
             style = IYemsTextStyles.TabularCounter,
             color = contentTint,
             maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun EqualizerUtilityButton(
+    isActive: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = IYemsTheme.colors
+    val shape = CircleShape
+    val bgColor = if (isActive) colors.accent.copy(alpha = 0.14f) else colors.surfaceElevated
+    val borderColor = if (isActive) colors.accent.copy(alpha = 0.45f) else colors.hairlineBorder
+
+    Box(
+        modifier = Modifier
+            .size(38.dp)
+            .clip(shape)
+            .background(bgColor)
+            .border(width = 1.dp, color = borderColor, shape = shape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Equalizer,
+            contentDescription = stringResource(R.string.player_eq_cd),
+            tint = if (isActive) colors.accent else colors.textSecondary,
+            modifier = Modifier.size(18.dp)
         )
     }
 }

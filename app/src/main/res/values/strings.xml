@@ -189,4 +189,93 @@
     <string name="filter_select_all">Select all</string>
     <string name="filter_clear_all">Clear</string>
     <string name="filter_no_folders">No audio folders detected on device.</string>
+
+    <!-- Queue Deduplication Feedback -->
+    <string name="snackbar_already_playing">Already playing</string>
+    <string name="snackbar_already_up_next">Already up next</string>
+    <string name="snackbar_already_at_end">Already at the end of the queue</string>
+    <string name="snackbar_moved_to_next">Moved to play next</string>
+    <string name="snackbar_moved_to_end">Moved to end of queue</string>
+
+    <!-- Notification Extra Action -->
+    <string name="notif_action_favorite_on">Remove favorite</string>
+    <string name="notif_action_favorite_off">Mark favorite</string>
+    <string name="settings_notif_extra_title">Notification &amp; Widget Button</string>
+    <string name="settings_notif_extra_desc">Choose the secondary button shown in media notifications and the 4x2 widget.</string>
+    <string name="settings_notif_extra_shuffle">Shuffle</string>
+    <string name="settings_notif_extra_favorite">Favorite</string>
+
+    <!-- Equalizer & Audio FX (Phase 3) -->
+    <string name="eq_title">Equalizer &amp; Audio FX</string>
+    <string name="eq_master_toggle_title">Audio Equalizer</string>
+    <string name="eq_master_toggle_desc">Apply custom multi-band frequency tuning to local playback.</string>
+    <string name="eq_presets_section">Presets</string>
+    <string name="eq_preset_flat">Flat</string>
+    <string name="eq_preset_bass_boost">Bass Boost</string>
+    <string name="eq_preset_rock">Rock</string>
+    <string name="eq_preset_electronic">Electronic</string>
+    <string name="eq_preset_vocal">Vocal</string>
+    <string name="eq_preset_custom">Custom</string>
+    <string name="eq_bands_section">Frequency Bands</string>
+    <string name="eq_enhancements_section">Audio Enhancements</string>
+    <string name="eq_bass_boost_title">Bass Boost</string>
+    <string name="eq_loudness_title">Loudness Enhancer</string>
+    <string name="eq_playback_section">Speed &amp; Pitch</string>
+    <string name="eq_speed_title">Playback Speed</string>
+    <string name="eq_pitch_title">Pitch</string>
+    <string name="eq_reset_speed_pitch">Reset 1.0x</string>
+    <string name="eq_hardware_notice">Some audio effects are restricted or unavailable on this device\'s audio driver. Active effects degrade safely.</string>
+    <string name="eq_start_playback_hint">Start playing a track to bind live hardware equalizer bands.</string>
+    <string name="player_eq_cd">Open equalizer</string>
+    <string name="settings_section_audio">Audio &amp; Playback</string>
+    <string name="settings_eq_summary_on">Active · %1$s · %2$.2fx</string>
+    <string name="settings_eq_summary_off">Off · %.2fx</string>
+
+    <!-- Battery & Background (Phase 3) -->
+    <string name="settings_section_background">Background &amp; Battery</string>
+    <string name="settings_battery_title">Battery Optimization</string>
+    <string name="settings_battery_unrestricted">Unrestricted — safe for background playback</string>
+    <string name="settings_battery_restricted">Optimized — system may kill playback in background</string>
+    <string name="settings_battery_action">Configure</string>
+
+    <!-- Widgets (Phase 3) -->
+    <string name="widget_compact_label">iYems Compact (4x1)</string>
+    <string name="widget_compact_desc">Compact Obsidian OLED music player with artwork, Play/Pause, and Next.</string>
+    <string name="widget_expanded_label">iYems Expanded (4x2)</string>
+    <string name="widget_expanded_desc">Expanded Obsidian OLED player with Dynamic Aura tint, progress bar, and full controls.</string>
+    <string name="widget_idle_title">iYems</string>
+    <string name="widget_idle_subtitle">Tap to open your local library</string>
+
+    <!-- About & Support (Phase 3) -->
+    <string name="about_title">About &amp; Support</string>
+    <string name="about_tagline">Pure local Hi-Fi audio player · MIT Open-Source</string>
+    <string name="about_privacy_badge">100% AD-FREE · ZERO TELEMETRY · ZERO GMS</string>
+    <string name="about_version_label">Version %s</string>
+    <string name="about_section_support">Support the Project</string>
+    <string name="about_support_desc">iYems is built independently with zero ads or tracking. If you enjoy it, you can optionally support its development.</string>
+    <string name="about_sponsors_title">GitHub Sponsors</string>
+    <string name="about_sponsors_desc">Support development via GitHub Sponsors.</string>
+    <string name="about_sponsors_not_configured">Sponsor link not yet configured — opening GitHub repository.</string>
+    <string name="about_copy_toast">Copied to clipboard</string>
+    <string name="about_section_feedback">Feedback &amp; Contact</string>
+    <string name="about_report_bug_title">Report a Bug</string>
+    <string name="about_report_bug_desc">Opens GitHub Issues pre-filled with app version, Android version, and device model.</string>
+    <string name="about_suggest_feature_title">Suggest a Feature</string>
+    <string name="about_suggest_feature_desc">Propose ideas or improvements on GitHub.</string>
+    <string name="about_contact_email_title">Email Contact</string>
+    <string name="about_contact_email_desc">Send feedback directly via your email app.</string>
+    <string name="about_contact_email_unavailable">No email app available or contact email not yet configured.</string>
+    <string name="about_email_subject">iYems v%s Feedback</string>
+    <string name="about_section_updates">Updates &amp; Source</string>
+    <string name="about_check_updates_title">Check for Updates</string>
+    <string name="about_check_updates_desc">Manually checks GitHub Releases (never runs in the background).</string>
+    <string name="about_checking_updates">Checking GitHub Releases…</string>
+    <string name="about_update_up_to_date">You are up to date (v%s).</string>
+    <string name="about_update_no_releases">No public GitHub releases published yet.</string>
+    <string name="about_update_available">New version available: %s</string>
+    <string name="about_update_download">Download</string>
+    <string name="about_update_error">Could not reach GitHub. Check your internet connection.</string>
+    <string name="about_source_code_title">Source Code on GitHub</string>
+    <string name="about_source_code_desc">github.com/sergius7843/iYems · MIT License</string>
+    <string name="about_browser_error">No browser app found to open this link.</string>
 </resources>

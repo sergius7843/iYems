@@ -1,0 +1,33 @@
+name: Feature Request
+description: Suggest a new capability or refinement for iYems
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share your idea for **iYems**. Remember iYems focuses on fast, 100% offline local audio playback with zero telemetry.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Summary
+      description: What would you like to add or improve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Problem / Use Case
+      description: How does this improve your daily local music listening experience?
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Proposed Design or Behavior (Optional)
+      description: Any UI, interaction, or audio details you envision.
+    validations:
+      required: false

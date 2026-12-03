@@ -1,0 +1,60 @@
+name: Bug Report
+description: Report an unexpected crash, playback issue, or UI glitch in iYems
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve **iYems**! Please fill in the fields below (some may already be pre-filled if you opened this from the app).
+
+  - type: input
+    id: app_version
+    attributes:
+      label: App Version
+      placeholder: e.g. 0.1.0-alpha
+    validations:
+      required: true
+
+  - type: input
+    id: android_version
+    attributes:
+      label: Android Version / API Level
+      placeholder: e.g. Android 14 (API 34)
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Device Model & ROM
+      placeholder: e.g. Xiaomi 13 (HyperOS 2), Pixel 8, Samsung S23 (OneUI 6)
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug or unexpected behavior.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Play a FLAC track
+        2. Open the queue sheet
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: false

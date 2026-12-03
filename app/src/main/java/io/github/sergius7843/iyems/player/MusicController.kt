@@ -13,6 +13,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.sergius7843.iyems.core.config.AppConstants
+import io.github.sergius7843.iyems.domain.model.EqHardwareState
 import io.github.sergius7843.iyems.domain.model.PlaybackState
 import io.github.sergius7843.iyems.domain.model.RepeatMode
 import io.github.sergius7843.iyems.domain.model.Song
@@ -33,9 +34,20 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.random.Random
 
+enum class QueueActionResult {
+    PLAYING_NOW,
+    ALREADY_PLAYING,
+    ALREADY_UP_NEXT,
+    MOVED_TO_NEXT,
+    ADDED_TO_NEXT,
+    ALREADY_AT_END,
+    MOVED_TO_END,
+    ADDED_TO_END
+}
+
 /**
  * Decoupled UI-facing playback controller backed exclusively by Media3 MediaController.
- * Exposes an immutable reactive StateFlow<PlaybackState> and never touches ExoPlayer directly.
+ * Exposes immutable reactive StateFlows and never touches ExoPlayer directly.
  */
 @Singleton
 class MusicController @Inject constructor(
@@ -50,6 +62,9 @@ class MusicController @Inject constructor(
 
     private val _playbackState = MutableStateFlow(PlaybackState())
     val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
+
+    private val _eqHardwareState = MutableStateFlow(EqHardwareState())
+    val eqHardwareState: StateFlow<EqHardwareState> = _eqHardwareState.asStateFlow()
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -95,16 +110,7 @@ class MusicController @Inject constructor(
 
     private val controllerListener = object : MediaController.Listener {
         override fun onExtrasChanged(controller: MediaController, extras: Bundle) {
-            val stopAfter = extras.getBoolean(AppConstants.EXTRA_STOP_AFTER_TRACK, false)
-            val sleepActive = extras.getBoolean(AppConstants.EXTRA_SLEEP_TIMER_ACTIVE, false)
-            val sleepRemaining = extras.getLong(AppConstants.EXTRA_SLEEP_TIMER_REMAINING_MS, 0L)
-            _playbackState.update {
-                it.copy(
-                    stopAfterCurrentTrack = stopAfter,
-                    isSleepTimerActive = sleepActive,
-                    sleepTimerRemainingMs = sleepRemaining
-                )
-            }
+            applyExtras(extras)
         }
 
         override fun onDisconnected(controller: MediaController) {
@@ -178,10 +184,6 @@ class MusicController @Inject constructor(
         playSongs(songs = songs, startIndex = randomStartIndex, enableShuffle = true)
     }
 
-    /**
-     * Cold-start session restoration: prepares the saved queue at the exact millisecond in PAUSED state.
-     * Never overrides an already active playback session.
-     */
     fun restorePausedSession(
         songs: List<Song>,
         index: Int,
@@ -232,31 +234,93 @@ class MusicController @Inject constructor(
         }
     }
 
-    fun playNext(song: Song) {
+    /**
+     * Smart deduplicating "Play Next":
+     * - Active song -> ALREADY_PLAYING (no duplicate)
+     * - Already at currentIndex + 1 -> ALREADY_UP_NEXT (no duplicate)
+     * - Exists elsewhere -> moveMediaItem with index-shift adjustment
+     * - Not in queue -> addMediaItem at currentIndex + 1
+     */
+    fun playNext(song: Song, onResult: (QueueActionResult) -> Unit = {}) {
         withController { controller ->
-            if (controller.mediaItemCount == 0) {
+            val count = controller.mediaItemCount
+            if (count == 0) {
                 controller.setMediaItem(song.toMediaItem())
                 controller.prepare()
                 controller.play()
-            } else {
-                val insertIndex = (controller.currentMediaItemIndex + 1)
-                    .coerceIn(0, controller.mediaItemCount)
-                controller.addMediaItem(insertIndex, song.toMediaItem())
+                syncFromController()
+                onResult(QueueActionResult.PLAYING_NOW)
+                return@withController
             }
+
+            val currentIdx = controller.currentMediaItemIndex.coerceIn(0, count - 1)
+            if (extractSongId(controller.getMediaItemAt(currentIdx)) == song.id) {
+                onResult(QueueActionResult.ALREADY_PLAYING)
+                return@withController
+            }
+
+            val existingIdx = findSongIndex(controller, song.id)
+            val result = when {
+                existingIdx == currentIdx + 1 -> QueueActionResult.ALREADY_UP_NEXT
+                existingIdx >= 0 -> {
+                    // If existingIdx < currentIdx, removing it shifts currentIdx left by 1,
+                    // so the slot immediately after active becomes currentIdx.
+                    val targetIdx = if (existingIdx < currentIdx) currentIdx else currentIdx + 1
+                    controller.moveMediaItem(existingIdx, targetIdx.coerceIn(0, count - 1))
+                    QueueActionResult.MOVED_TO_NEXT
+                }
+                else -> {
+                    val insertIndex = (currentIdx + 1).coerceIn(0, count)
+                    controller.addMediaItem(insertIndex, song.toMediaItem())
+                    QueueActionResult.ADDED_TO_NEXT
+                }
+            }
+
             syncFromController()
+            onResult(result)
         }
     }
 
-    fun addToQueue(song: Song) {
+    /**
+     * Smart deduplicating "Add to End of Queue":
+     * - Active song -> ALREADY_PLAYING (no duplicate)
+     * - Already last item -> ALREADY_AT_END (no duplicate)
+     * - Exists elsewhere -> moveMediaItem to mediaItemCount - 1
+     * - Not in queue -> addMediaItem at end
+     */
+    fun addToQueue(song: Song, onResult: (QueueActionResult) -> Unit = {}) {
         withController { controller ->
-            if (controller.mediaItemCount == 0) {
+            val count = controller.mediaItemCount
+            if (count == 0) {
                 controller.setMediaItem(song.toMediaItem())
                 controller.prepare()
                 controller.play()
-            } else {
-                controller.addMediaItem(song.toMediaItem())
+                syncFromController()
+                onResult(QueueActionResult.PLAYING_NOW)
+                return@withController
             }
+
+            val currentIdx = controller.currentMediaItemIndex.coerceIn(0, count - 1)
+            if (extractSongId(controller.getMediaItemAt(currentIdx)) == song.id) {
+                onResult(QueueActionResult.ALREADY_PLAYING)
+                return@withController
+            }
+
+            val existingIdx = findSongIndex(controller, song.id)
+            val result = when {
+                existingIdx == count - 1 -> QueueActionResult.ALREADY_AT_END
+                existingIdx >= 0 -> {
+                    controller.moveMediaItem(existingIdx, count - 1)
+                    QueueActionResult.MOVED_TO_END
+                }
+                else -> {
+                    controller.addMediaItem(song.toMediaItem())
+                    QueueActionResult.ADDED_TO_END
+                }
+            }
+
             syncFromController()
+            onResult(result)
         }
     }
 
@@ -351,6 +415,22 @@ class MusicController @Inject constructor(
         }
     }
 
+    private fun findSongIndex(controller: MediaController, songId: Long): Int {
+        for (i in 0 until controller.mediaItemCount) {
+            if (extractSongId(controller.getMediaItemAt(i)) == songId) {
+                return i
+            }
+        }
+        return -1
+    }
+
+    private fun extractSongId(mediaItem: MediaItem): Long? {
+        val fromExtras = mediaItem.mediaMetadata.extras
+            ?.getLong(AppConstants.EXTRA_SONG_ID, -1L)
+            ?.takeIf { it >= 0L }
+        return fromExtras ?: mediaItem.mediaId.toLongOrNull()
+    }
+
     private fun withController(action: (MediaController) -> Unit) {
         val controller = mediaController
         if (controller != null && controller.isConnected) {
@@ -358,6 +438,41 @@ class MusicController @Inject constructor(
         } else {
             pendingAction = action
             connect()
+        }
+    }
+
+    private fun applyExtras(extras: Bundle) {
+        val stopAfter = extras.getBoolean(AppConstants.EXTRA_STOP_AFTER_TRACK, false)
+        val sleepActive = extras.getBoolean(AppConstants.EXTRA_SLEEP_TIMER_ACTIVE, false)
+        val sleepRemaining = extras.getLong(AppConstants.EXTRA_SLEEP_TIMER_REMAINING_MS, 0L)
+        _playbackState.update {
+            it.copy(
+                stopAfterCurrentTrack = stopAfter,
+                isSleepTimerActive = sleepActive,
+                sleepTimerRemainingMs = sleepRemaining
+            )
+        }
+
+        if (extras.containsKey(AppConstants.EXTRA_FX_BOUND)) {
+            val freqs = extras.getIntArray(AppConstants.EXTRA_EQ_BAND_FREQS_HZ)?.toList()
+                ?.takeIf { it.isNotEmpty() }
+                ?: EqHardwareState.DEFAULT_BAND_FREQS_HZ
+            _eqHardwareState.value = EqHardwareState(
+                isBound = extras.getBoolean(AppConstants.EXTRA_FX_BOUND, false),
+                bandCenterFreqsHz = freqs,
+                minBandLevelMb = extras.getInt(
+                    AppConstants.EXTRA_EQ_MIN_LEVEL_MB,
+                    EqHardwareState.DEFAULT_MIN_LEVEL_MB
+                ),
+                maxBandLevelMb = extras.getInt(
+                    AppConstants.EXTRA_EQ_MAX_LEVEL_MB,
+                    EqHardwareState.DEFAULT_MAX_LEVEL_MB
+                ),
+                isEqualizerAvailable = extras.getBoolean(AppConstants.EXTRA_EQ_AVAILABLE, true),
+                isBassBoostAvailable = extras.getBoolean(AppConstants.EXTRA_BASS_AVAILABLE, true),
+                isLoudnessAvailable = extras.getBoolean(AppConstants.EXTRA_LOUDNESS_AVAILABLE, true),
+                hasHardwareError = extras.getBoolean(AppConstants.EXTRA_FX_ERROR, false)
+            )
         }
     }
 
@@ -395,6 +510,8 @@ class MusicController @Inject constructor(
             queueSize = itemCount,
             isConnected = controller.isConnected
         )
+
+        applyExtras(extras)
     }
 
     private fun startProgressPolling() {

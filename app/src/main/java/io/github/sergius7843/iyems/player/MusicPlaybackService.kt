@@ -14,6 +14,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
@@ -33,11 +34,17 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.sergius7843.iyems.MainActivity
 import io.github.sergius7843.iyems.R
 import io.github.sergius7843.iyems.core.config.AppConstants
+import io.github.sergius7843.iyems.data.local.datastore.UserPreferencesRepository
 import io.github.sergius7843.iyems.data.local.db.dao.PlaybackSessionDao
 import io.github.sergius7843.iyems.data.local.db.dao.SongStatsDao
 import io.github.sergius7843.iyems.data.local.db.entity.PlaybackQueueEntity
 import io.github.sergius7843.iyems.data.local.db.entity.PlaybackSessionEntity
 import io.github.sergius7843.iyems.data.local.mediastore.AudioArtworkLoader
+import io.github.sergius7843.iyems.data.local.mediastore.LocalAudioScanner
+import io.github.sergius7843.iyems.domain.model.NotificationExtraAction
+import io.github.sergius7843.iyems.domain.model.UserPreferences
+import io.github.sergius7843.iyems.player.MediaItemMapper.toMediaItem
+import io.github.sergius7843.iyems.widget.WidgetStateStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -46,14 +53,15 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.concurrent.Executors
 import javax.inject.Inject
 
 /**
  * Foreground Media3 playback service owning ExoPlayer, MediaSession, SleepTimerManager,
- * real play-count tracking, and atomic Room session persistence.
- * Gapless playback works natively via ExoPlayer's timeline transitions without calling stop/prepare.
+ * AudioEffectsManager, real play-count tracking, atomic Room session persistence,
+ * and discrete Glance widget updates.
  */
 @AndroidEntryPoint
 @OptIn(UnstableApi::class)
@@ -65,17 +73,29 @@ class MusicPlaybackService : MediaSessionService() {
     @Inject
     lateinit var songStatsDao: SongStatsDao
 
+    @Inject
+    lateinit var preferencesRepository: UserPreferencesRepository
+
+    @Inject
+    lateinit var localAudioScanner: LocalAudioScanner
+
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val persistenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private var mediaSession: MediaSession? = null
+    private var exoPlayer: ExoPlayer? = null
     private var artworkExecutor: ListeningExecutorService? = null
     private lateinit var sleepTimerManager: SleepTimerManager
+    private lateinit var audioEffectsManager: AudioEffectsManager
+
+    private var latestPreferences: UserPreferences = UserPreferences()
+    private var favoriteSongIds: Set<Long> = emptySet()
 
     private var stopAfterCurrentTrack: Boolean = false
     private var trackingJob: Job? = null
+    private var widgetPushJob: Job? = null
 
-    // Play-count tracking state for the currently playing item
+    // Play-count tracking state
     private var trackedSongId: Long? = null
     private var accumulatedPlayMs: Long = 0L
     private var playRecordedForCurrentTrack: Boolean = false
@@ -83,6 +103,7 @@ class MusicPlaybackService : MediaSessionService() {
 
     private val shuffleCommand = SessionCommand(AppConstants.CMD_TOGGLE_SHUFFLE, Bundle.EMPTY)
     private val repeatCommand = SessionCommand(AppConstants.CMD_TOGGLE_REPEAT, Bundle.EMPTY)
+    private val favoriteCommand = SessionCommand(AppConstants.CMD_TOGGLE_FAVORITE, Bundle.EMPTY)
     private val stopAfterTrackCommand =
         SessionCommand(AppConstants.CMD_TOGGLE_STOP_AFTER_TRACK, Bundle.EMPTY)
     private val setSleepTimerCommand =
@@ -91,28 +112,41 @@ class MusicPlaybackService : MediaSessionService() {
         SessionCommand(AppConstants.CMD_CANCEL_SLEEP_TIMER, Bundle.EMPTY)
 
     private val playerListener = object : Player.Listener {
+        override fun onAudioSessionIdChanged(audioSessionId: Int) {
+            audioEffectsManager.attachToSession(audioSessionId, latestPreferences)
+            publishSessionExtras()
+        }
+
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
+                exoPlayer?.audioSessionId?.let { id ->
+                    audioEffectsManager.attachToSession(id, latestPreferences)
+                }
                 startPlaybackMonitor()
             } else {
                 stopPlaybackMonitor()
                 persistPositionOnly()
             }
+            pushWidgetSnapshot()
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             resetPlayTracker(mediaItem)
+            updateCustomLayout()
             persistFullSession()
+            pushWidgetSnapshot()
         }
 
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
             updateCustomLayout()
             persistPositionOnly()
+            pushWidgetSnapshot()
         }
 
         override fun onRepeatModeChanged(repeatMode: Int) {
             updateCustomLayout()
             persistPositionOnly()
+            pushWidgetSnapshot()
         }
 
         override fun onPositionDiscontinuity(
@@ -127,12 +161,19 @@ class MusicPlaybackService : MediaSessionService() {
                 player.seekTo(0L)
                 publishSessionExtras()
                 persistPositionOnly()
+                pushWidgetSnapshot()
             } else if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 persistPositionOnly()
+                pushWidgetSnapshot()
             }
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_READY) {
+                exoPlayer?.audioSessionId?.let { id ->
+                    audioEffectsManager.attachToSession(id, latestPreferences)
+                }
+            }
             if (playbackState == Player.STATE_ENDED && stopAfterCurrentTrack) {
                 stopAfterCurrentTrack = false
                 publishSessionExtras()
@@ -142,6 +183,8 @@ class MusicPlaybackService : MediaSessionService() {
         override fun onEvents(player: Player, events: Player.Events) {
             if (events.contains(Player.EVENT_TIMELINE_CHANGED)) {
                 persistFullSession()
+                updateCustomLayout()
+                pushWidgetSnapshot()
             }
         }
     }
@@ -155,6 +198,7 @@ class MusicPlaybackService : MediaSessionService() {
                 .buildUpon()
                 .add(shuffleCommand)
                 .add(repeatCommand)
+                .add(favoriteCommand)
                 .add(stopAfterTrackCommand)
                 .add(setSleepTimerCommand)
                 .add(cancelSleepTimerCommand)
@@ -188,6 +232,10 @@ class MusicPlaybackService : MediaSessionService() {
                     updateCustomLayout()
                 }
 
+                AppConstants.CMD_TOGGLE_FAVORITE -> {
+                    toggleFavoriteForCurrentTrack()
+                }
+
                 AppConstants.CMD_TOGGLE_STOP_AFTER_TRACK -> {
                     val enable = !stopAfterCurrentTrack
                     stopAfterCurrentTrack = enable
@@ -205,7 +253,10 @@ class MusicPlaybackService : MediaSessionService() {
                             durationMinutes = minutes,
                             player = player,
                             onStateChanged = { _, _ -> publishSessionExtras() },
-                            onExpired = { persistPositionOnly() }
+                            onExpired = {
+                                persistPositionOnly()
+                                pushWidgetSnapshot()
+                            }
                         )
                     } else {
                         sleepTimerManager.cancel(player, notify = false)
@@ -232,6 +283,9 @@ class MusicPlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         sleepTimerManager = SleepTimerManager(serviceScope)
+        audioEffectsManager = AudioEffectsManager(
+            onHardwareStateChanged = { publishSessionExtras() }
+        )
 
         val notificationProvider = DefaultMediaNotificationProvider.Builder(this)
             .build()
@@ -245,13 +299,13 @@ class MusicPlaybackService : MediaSessionService() {
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
 
-        // Gapless playback is natively enabled by ExoPlayer across queued MediaItems
         val player = ExoPlayer.Builder(this)
             .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
 
+        exoPlayer = player
         player.addListener(playerListener)
 
         val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
@@ -275,8 +329,24 @@ class MusicPlaybackService : MediaSessionService() {
             .build()
 
         mediaSession = session
+
+        // Attach audio effects safely if session ID is already valid (never 0 or UNSET)
+        audioEffectsManager.attachToSession(player.audioSessionId, latestPreferences)
+
         session.setCustomLayout(buildCustomLayout(player))
         publishSessionExtras()
+
+        observeUserPreferences()
+        observeFavoriteSongs()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val result = super.onStartCommand(intent, flags, startId)
+        val action = intent?.action
+        if (action != null && action.startsWith("io.github.sergius7843.iyems.ACTION_WIDGET_")) {
+            handleWidgetAction(action)
+        }
+        return result
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
@@ -299,7 +369,9 @@ class MusicPlaybackService : MediaSessionService() {
     override fun onDestroy() {
         persistFullSession()
         stopPlaybackMonitor()
+        widgetPushJob?.cancel()
         sleepTimerManager.cancel(mediaSession?.player, notify = false)
+        audioEffectsManager.release()
         serviceScope.cancel()
 
         mediaSession?.run {
@@ -308,9 +380,197 @@ class MusicPlaybackService : MediaSessionService() {
             release()
         }
         mediaSession = null
+        exoPlayer = null
         artworkExecutor?.shutdownNow()
         artworkExecutor = null
         super.onDestroy()
+    }
+
+    private fun observeUserPreferences() {
+        serviceScope.launch {
+            preferencesRepository.userPreferences.collect { prefs ->
+                val extraChanged = prefs.notificationExtraAction != latestPreferences.notificationExtraAction
+                val auraChanged = prefs.dynamicAuraEnabled != latestPreferences.dynamicAuraEnabled
+                latestPreferences = prefs
+
+                // Apply playback speed & pitch directly on ExoPlayer
+                exoPlayer?.let { player ->
+                    val targetParams = PlaybackParameters(prefs.playbackSpeed, prefs.playbackPitch)
+                    if (player.playbackParameters != targetParams) {
+                        player.playbackParameters = targetParams
+                    }
+                    audioEffectsManager.attachToSession(player.audioSessionId, prefs)
+                }
+                audioEffectsManager.applyPreferences(prefs)
+
+                if (extraChanged) {
+                    updateCustomLayout()
+                }
+                if (extraChanged || auraChanged) {
+                    pushWidgetSnapshot()
+                }
+            }
+        }
+    }
+
+    private fun observeFavoriteSongs() {
+        serviceScope.launch {
+            songStatsDao.observeFavoriteSongIds().collect { ids ->
+                val newSet = ids.toSet()
+                if (newSet != favoriteSongIds) {
+                    favoriteSongIds = newSet
+                    updateCustomLayout()
+                    pushWidgetSnapshot()
+                }
+            }
+        }
+    }
+
+    /**
+     * Handles Glance widget buttons even after the app was swiped from Recents.
+     * If ExoPlayer has an empty queue (cold service wake-up), restores the persisted Room session first.
+     */
+    private fun handleWidgetAction(action: String) {
+        serviceScope.launch {
+            val player = exoPlayer ?: return@launch
+            if (player.mediaItemCount == 0) {
+                val restored = restorePersistedQueueIntoPlayer(player)
+                if (!restored) {
+                    // Nothing saved yet: open MainActivity so user can pick music
+                    val launchIntent = Intent(this@MusicPlaybackService, MainActivity::class.java).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    }
+                    runCatching { startActivity(launchIntent) }
+                    return@launch
+                }
+            }
+
+            when (action) {
+                AppConstants.ACTION_WIDGET_PLAY_PAUSE -> {
+                    if (player.isPlaying) {
+                        player.pause()
+                    } else {
+                        if (player.playbackState == Player.STATE_ENDED) {
+                            player.seekTo(0L)
+                        }
+                        player.play()
+                    }
+                }
+
+                AppConstants.ACTION_WIDGET_NEXT -> {
+                    if (player.hasNextMediaItem()) {
+                        player.seekToNextMediaItem()
+                    } else if (player.mediaItemCount > 0) {
+                        player.seekTo(0, 0L)
+                    }
+                    player.play()
+                }
+
+                AppConstants.ACTION_WIDGET_PREVIOUS -> {
+                    if (player.currentPosition > 3_000L) {
+                        player.seekTo(0L)
+                    } else if (player.hasPreviousMediaItem()) {
+                        player.seekToPreviousMediaItem()
+                    } else {
+                        player.seekTo(0L)
+                    }
+                    player.play()
+                }
+
+                AppConstants.ACTION_WIDGET_TOGGLE_EXTRA -> {
+                    when (latestPreferences.notificationExtraAction) {
+                        NotificationExtraAction.SHUFFLE -> {
+                            player.shuffleModeEnabled = !player.shuffleModeEnabled
+                            updateCustomLayout()
+                        }
+
+                        NotificationExtraAction.FAVORITE -> {
+                            toggleFavoriteForCurrentTrack()
+                        }
+                    }
+                }
+            }
+            pushWidgetSnapshot()
+        }
+    }
+
+    private suspend fun restorePersistedQueueIntoPlayer(player: ExoPlayer): Boolean {
+        val (session, queueEntities) = withContext(Dispatchers.IO) {
+            playbackSessionDao.getSession() to playbackSessionDao.getQueue()
+        }
+        if (session == null || queueEntities.isEmpty()) return false
+
+        val scanned = localAudioScanner.scan()
+        if (scanned.isEmpty()) return false
+
+        val songsById = scanned.associateBy { it.id }
+        val items = ArrayList<MediaItem>(queueEntities.size)
+        var adjustedIndex = 0
+        queueEntities.forEachIndexed { rawIdx, entity ->
+            val match = songsById[entity.songId]
+            if (match != null) {
+                if (rawIdx == session.currentIndex) adjustedIndex = items.size
+                items.add(match.toMediaItem())
+            }
+        }
+        if (items.isEmpty()) return false
+
+        val safeIndex = adjustedIndex.coerceIn(0, items.lastIndex)
+        player.shuffleModeEnabled = session.shuffleEnabled
+        player.repeatMode = session.repeatMode
+        player.setMediaItems(items, safeIndex, session.positionMs.coerceAtLeast(0L))
+        player.prepare()
+        return true
+    }
+
+    private fun toggleFavoriteForCurrentTrack() {
+        val songId = extractSongId(mediaSession?.player?.currentMediaItem) ?: return
+        persistenceScope.launch {
+            runCatching { songStatsDao.toggleFavorite(songId) }
+        }
+    }
+
+    private fun pushWidgetSnapshot() {
+        val player = mediaSession?.player ?: return
+        val currentItem = player.currentMediaItem
+        val songId = extractSongId(currentItem)
+        val extras = currentItem?.mediaMetadata?.extras
+        val contentUri = extras?.getString(AppConstants.EXTRA_CONTENT_URI)?.let { Uri.parse(it) }
+            ?: currentItem?.localConfiguration?.uri
+        val albumId = extras?.getLong(AppConstants.EXTRA_ALBUM_ID, 0L) ?: 0L
+        val title = currentItem?.mediaMetadata?.title?.toString().orEmpty()
+        val artist = currentItem?.mediaMetadata?.artist?.toString().orEmpty()
+        val durationMs = player.duration.takeIf { it > 0L }
+            ?: extras?.getLong(AppConstants.EXTRA_DURATION_MS, 0L)
+            ?: 0L
+        val progress = if (durationMs > 0L) {
+            (player.currentPosition.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+        val isPlaying = player.isPlaying
+        val isFav = songId != null && songId in favoriteSongIds
+        val shuffleEnabled = player.shuffleModeEnabled
+        val extraAction = latestPreferences.notificationExtraAction
+        val dynamicAuraEnabled = latestPreferences.dynamicAuraEnabled
+
+        widgetPushJob?.cancel()
+        widgetPushJob = persistenceScope.launch {
+            WidgetStateStore.updateAndPushWidgets(
+                context = applicationContext,
+                songId = songId,
+                songUri = contentUri,
+                title = title,
+                artist = artist,
+                albumId = albumId,
+                isPlaying = isPlaying,
+                progressFraction = progress,
+                isFavorite = isFav,
+                shuffleEnabled = shuffleEnabled,
+                extraAction = extraAction,
+                dynamicAuraEnabled = dynamicAuraEnabled
+            )
+        }
     }
 
     private fun resetPlayTracker(mediaItem: MediaItem?) {
@@ -451,31 +711,63 @@ class MusicPlaybackService : MediaSessionService() {
 
     private fun publishSessionExtras() {
         val session = mediaSession ?: return
+        val fx = audioEffectsManager.hardwareState
         session.setSessionExtras(
             bundleOf(
                 AppConstants.EXTRA_STOP_AFTER_TRACK to stopAfterCurrentTrack,
                 AppConstants.EXTRA_SLEEP_TIMER_ACTIVE to sleepTimerManager.isActive,
-                AppConstants.EXTRA_SLEEP_TIMER_REMAINING_MS to sleepTimerManager.remainingMs
+                AppConstants.EXTRA_SLEEP_TIMER_REMAINING_MS to sleepTimerManager.remainingMs,
+                AppConstants.EXTRA_FX_BOUND to fx.isBound,
+                AppConstants.EXTRA_EQ_BAND_FREQS_HZ to fx.bandCenterFreqsHz.toIntArray(),
+                AppConstants.EXTRA_EQ_MIN_LEVEL_MB to fx.minBandLevelMb,
+                AppConstants.EXTRA_EQ_MAX_LEVEL_MB to fx.maxBandLevelMb,
+                AppConstants.EXTRA_EQ_AVAILABLE to fx.isEqualizerAvailable,
+                AppConstants.EXTRA_BASS_AVAILABLE to fx.isBassBoostAvailable,
+                AppConstants.EXTRA_LOUDNESS_AVAILABLE to fx.isLoudnessAvailable,
+                AppConstants.EXTRA_FX_ERROR to fx.hasHardwareError
             )
         )
     }
 
     private fun buildCustomLayout(player: Player): List<CommandButton> {
-        val shuffleEnabled = player.shuffleModeEnabled
-        val shuffleButton = CommandButton.Builder()
-            .setDisplayName(
-                getString(
-                    if (shuffleEnabled) R.string.notif_action_shuffle_on
-                    else R.string.notif_action_shuffle_off
-                )
-            )
-            .setIconResId(
-                if (shuffleEnabled) R.drawable.ic_notif_shuffle_on
-                else R.drawable.ic_notif_shuffle_off
-            )
-            .setSessionCommand(shuffleCommand)
-            .setEnabled(true)
-            .build()
+        val primaryExtraButton = when (latestPreferences.notificationExtraAction) {
+            NotificationExtraAction.SHUFFLE -> {
+                val shuffleEnabled = player.shuffleModeEnabled
+                CommandButton.Builder()
+                    .setDisplayName(
+                        getString(
+                            if (shuffleEnabled) R.string.notif_action_shuffle_on
+                            else R.string.notif_action_shuffle_off
+                        )
+                    )
+                    .setIconResId(
+                        if (shuffleEnabled) R.drawable.ic_notif_shuffle_on
+                        else R.drawable.ic_notif_shuffle_off
+                    )
+                    .setSessionCommand(shuffleCommand)
+                    .setEnabled(true)
+                    .build()
+            }
+
+            NotificationExtraAction.FAVORITE -> {
+                val songId = extractSongId(player.currentMediaItem)
+                val isFav = songId != null && songId in favoriteSongIds
+                CommandButton.Builder()
+                    .setDisplayName(
+                        getString(
+                            if (isFav) R.string.notif_action_favorite_on
+                            else R.string.notif_action_favorite_off
+                        )
+                    )
+                    .setIconResId(
+                        if (isFav) R.drawable.ic_notif_favorite_on
+                        else R.drawable.ic_notif_favorite_off
+                    )
+                    .setSessionCommand(favoriteCommand)
+                    .setEnabled(songId != null)
+                    .build()
+            }
+        }
 
         val (repeatLabelRes, repeatIconRes) = when (player.repeatMode) {
             Player.REPEAT_MODE_ALL -> R.string.notif_action_repeat_all to R.drawable.ic_notif_repeat_all
@@ -490,7 +782,7 @@ class MusicPlaybackService : MediaSessionService() {
             .setEnabled(true)
             .build()
 
-        return listOf(shuffleButton, repeatButton)
+        return listOf(primaryExtraButton, repeatButton)
     }
 
     private class LocalMediaBitmapLoader(

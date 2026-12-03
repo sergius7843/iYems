@@ -189,4 +189,93 @@
     <string name="filter_select_all">Marcar todas</string>
     <string name="filter_clear_all">Limpiar</string>
     <string name="filter_no_folders">No se detectaron carpetas de audio en el dispositivo.</string>
+
+    <!-- Feedback de Deduplicación en Cola -->
+    <string name="snackbar_already_playing">Ya se está reproduciendo</string>
+    <string name="snackbar_already_up_next">Ya está a continuación</string>
+    <string name="snackbar_already_at_end">Ya está al final de la cola</string>
+    <string name="snackbar_moved_to_next">Movida para reproducir a continuación</string>
+    <string name="snackbar_moved_to_end">Movida al final de la cola</string>
+
+    <!-- Botón Extra de Notificación -->
+    <string name="notif_action_favorite_on">Quitar de favoritos</string>
+    <string name="notif_action_favorite_off">Marcar como favorito</string>
+    <string name="settings_notif_extra_title">Botón extra en notificación y widget</string>
+    <string name="settings_notif_extra_desc">Elige el botón secundario de la notificación multimedia y del widget 4x2.</string>
+    <string name="settings_notif_extra_shuffle">Aleatorio</string>
+    <string name="settings_notif_extra_favorite">Favorito</string>
+
+    <!-- Ecualizador y Audio FX (Fase 3) -->
+    <string name="eq_title">Ecualizador y Audio FX</string>
+    <string name="eq_master_toggle_title">Ecualizador de audio</string>
+    <string name="eq_master_toggle_desc">Aplica ecualización multibanda personalizada a tu música local.</string>
+    <string name="eq_presets_section">Presets</string>
+    <string name="eq_preset_flat">Plano</string>
+    <string name="eq_preset_bass_boost">Bass Boost</string>
+    <string name="eq_preset_rock">Rock</string>
+    <string name="eq_preset_electronic">Electrónica</string>
+    <string name="eq_preset_vocal">Vocal</string>
+    <string name="eq_preset_custom">Personalizado</string>
+    <string name="eq_bands_section">Bandas de frecuencia</string>
+    <string name="eq_enhancements_section">Mejoras de audio</string>
+    <string name="eq_bass_boost_title">Refuerzo de graves</string>
+    <string name="eq_loudness_title">Amplificador de ganancia</string>
+    <string name="eq_playback_section">Velocidad y tono</string>
+    <string name="eq_speed_title">Velocidad de reproducción</string>
+    <string name="eq_pitch_title">Tono</string>
+    <string name="eq_reset_speed_pitch">Restablecer 1.0x</string>
+    <string name="eq_hardware_notice">Algunos efectos de audio están restringidos o no disponibles en el controlador de este dispositivo. Se degradan de forma segura.</string>
+    <string name="eq_start_playback_hint">Reproduce una pista para enlazar las bandas nativas del dispositivo.</string>
+    <string name="player_eq_cd">Abrir ecualizador</string>
+    <string name="settings_section_audio">Audio y reproducción</string>
+    <string name="settings_eq_summary_on">Activo · %1$s · %2$.2fx</string>
+    <string name="settings_eq_summary_off">Apagado · %.2fx</string>
+
+    <!-- Segundo Plano y Batería (Fase 3) -->
+    <string name="settings_section_background">Segundo plano y batería</string>
+    <string name="settings_battery_title">Optimización de batería</string>
+    <string name="settings_battery_unrestricted">Sin restricciones — ideal para reproducción en segundo plano</string>
+    <string name="settings_battery_restricted">Optimizada — el sistema podría pausar la app en segundo plano</string>
+    <string name="settings_battery_action">Configurar</string>
+
+    <!-- Widgets (Fase 3) -->
+    <string name="widget_compact_label">iYems Compacto (4x1)</string>
+    <string name="widget_compact_desc">Reproductor compacto Obsidian OLED con portada, Play/Pausa y Siguiente.</string>
+    <string name="widget_expanded_label">iYems Expandido (4x2)</string>
+    <string name="widget_expanded_desc">Reproductor Obsidian OLED con tinte Aura Dinámica, progreso y controles completos.</string>
+    <string name="widget_idle_title">iYems</string>
+    <string name="widget_idle_subtitle">Toca para abrir tu biblioteca local</string>
+
+    <!-- Acerca de y Apoyo (Fase 3) -->
+    <string name="about_title">Acerca de y Apoyo</string>
+    <string name="about_tagline">Reproductor local de audio Hi-Fi · Código abierto MIT</string>
+    <string name="about_privacy_badge">100% SIN ANUNCIOS · CERO TELEMETRÍA · CERO GMS</string>
+    <string name="about_version_label">Versión %s</string>
+    <string name="about_section_support">Apoyar el proyecto</string>
+    <string name="about_support_desc">iYems se desarrolla de forma independiente sin anuncios ni rastreo. Si te resulta útil, puedes apoyar su desarrollo de forma opcional.</string>
+    <string name="about_sponsors_title">GitHub Sponsors</string>
+    <string name="about_sponsors_desc">Apoya el desarrollo mediante GitHub Sponsors.</string>
+    <string name="about_sponsors_not_configured">Enlace de patrocinio aún no configurado — abriendo el repositorio de GitHub.</string>
+    <string name="about_copy_toast">Copiado al portapapeles</string>
+    <string name="about_section_feedback">Comentarios y contacto</string>
+    <string name="about_report_bug_title">Reportar un error</string>
+    <string name="about_report_bug_desc">Abre GitHub Issues con versión de la app, Android y modelo del dispositivo pre-llenados.</string>
+    <string name="about_suggest_feature_title">Sugerir una mejora</string>
+    <string name="about_suggest_feature_desc">Propón ideas o nuevas funciones en GitHub.</string>
+    <string name="about_contact_email_title">Contacto por correo</string>
+    <string name="about_contact_email_desc">Envía comentarios directamente desde tu app de correo.</string>
+    <string name="about_contact_email_unavailable">No hay app de correo disponible o el correo de contacto aún no está configurado.</string>
+    <string name="about_email_subject">Comentarios de iYems v%s</string>
+    <string name="about_section_updates">Actualizaciones y código</string>
+    <string name="about_check_updates_title">Buscar actualizaciones</string>
+    <string name="about_check_updates_desc">Consulta manualmente GitHub Releases (nunca en segundo plano).</string>
+    <string name="about_checking_updates">Consultando GitHub Releases…</string>
+    <string name="about_update_up_to_date">Ya tienes la última versión (v%s).</string>
+    <string name="about_update_no_releases">Aún no hay versiones públicas en GitHub Releases.</string>
+    <string name="about_update_available">Nueva versión disponible: %s</string>
+    <string name="about_update_download">Descargar</string>
+    <string name="about_update_error">No se pudo conectar con GitHub. Revisa tu conexión a internet.</string>
+    <string name="about_source_code_title">Código fuente en GitHub</string>
+    <string name="about_source_code_desc">github.com/sergius7843/iYems · Licencia MIT</string>
+    <string name="about_browser_error">No se encontró un navegador para abrir este enlace.</string>
 </resources>

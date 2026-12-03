@@ -57,6 +57,7 @@ fun MorphingPlayerSheet(
     playbackState: PlaybackState,
     favoriteSongIds: Set<Long>,
     playlists: List<Playlist>,
+    isEqActive: Boolean,
     bottomNavInset: Dp,
     expandRequestCount: Int,
     onExpansionChanged: (Float) -> Unit,
@@ -70,6 +71,7 @@ fun MorphingPlayerSheet(
     onSetSleepTimer: (Int) -> Unit,
     onCancelSleepTimer: () -> Unit,
     onToggleFavorite: (Long) -> Unit,
+    onOpenEqualizer: () -> Unit,
     onPlayQueueItem: (Int) -> Unit,
     onMoveQueueItem: (Int, Int) -> Unit,
     onRemoveQueueItem: (Int) -> Unit,
@@ -190,6 +192,7 @@ fun MorphingPlayerSheet(
                     FullPlayerScreen(
                         playbackState = playbackState,
                         isCurrentSongFavorite = isCurrentFavorite,
+                        isEqActive = isEqActive,
                         onCollapse = {
                             scope.launch {
                                 expansion.animateTo(0f, animationSpec = sheetSpring)
@@ -206,6 +209,12 @@ fun MorphingPlayerSheet(
                         },
                         onOpenAddToPlaylist = {
                             playlistTargetSong = currentSong
+                        },
+                        onOpenEqualizer = {
+                            scope.launch {
+                                expansion.animateTo(0f, animationSpec = sheetSpring)
+                            }
+                            onOpenEqualizer()
                         },
                         onOpenQueue = { showQueueSheet = true },
                         onOpenSleepTimer = { showSleepTimerSheet = true }
